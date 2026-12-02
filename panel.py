@@ -203,14 +203,22 @@ self.boton(bar, "Guardar asistencia", lambda: guardar(), True).pack(side="right"
                 messagebox.showerror("Error", str(exc))
 
         def refrescar():
-            tree.delete(*tree.get_children())
-            for a in alumnos:
-                st = estados[a["id"]]
-                tag = st["estado"].lower()
-                just = "Sí" if st["justificado"] else "No"
-                tree.insert("", "end", iid=str(a["id"]),
-                            values=(a["numero_lista"], a["nombre"], st["estado"], just, st["nota"]),
-                            tags=(tag,))
+    tree.delete(*tree.get_children())
+    texto = buscar_var.get().strip().lower()
+    for a in alumnos:
+        # --- FILTRO DEL BUSCADOR ---
+        if texto:
+            if texto not in a["nombre"].lower() and texto not in str(a["numero_lista"]).lower():
+                continue
+        st = estados[a["id"]]
+        tag = st["estado"].lower()
+        just = "Sí" if st["justificado"] else "No"
+        tree.insert("", "end", iid=str(a["id"]),
+                    values=(a["numero_lista"], a["nombre"], st["estado"], just, st["nota"]),
+                    tags=(tag,))
+
+
+buscar_var.trace_add("write", lambda *args: refrescar())
         def seleccionado():
             sel = tree.selection()
             if not sel:
