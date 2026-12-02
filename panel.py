@@ -828,7 +828,7 @@ El seguimiento de asistencia, retardos e incidencias presenta factores externos,
             except Exception as exc:
                 messagebox.showerror("Error al cargar incidencias", str(exc))
         cargar()
-
+#frida daniela- agregar texto 
     def vista_cartas(self, parent):
         form=tk.Frame(parent,bg=WHITE,padx=14,pady=12,highlightbackground=BORDER,highlightthickness=1)
         form.pack(fill="x",pady=8)
