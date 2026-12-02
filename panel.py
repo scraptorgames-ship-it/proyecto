@@ -632,6 +632,202 @@ buscar_var.trace_add("write", lambda *args: refrescar())
             except Exception as exc:
                 messagebox.showerror("Error al cargar incidencias", str(exc))
         cargar()
+            def _mostrar_documento(self, titulo, texto):
+        win = tk.Toplevel()
+        win.title(titulo)
+        win.geometry("750x600")
+        win.configure(bg=BG)
+        tk.Label(win, text=titulo, bg=BG, fg=NAVY, font=("Segoe UI", 13, "bold")).pack(anchor="w", padx=14, pady=(12,4))
+        txt = tk.Text(win, font=("Segoe UI", 11), wrap="word", bg=WHITE, padx=14, pady=12)
+        txt.pack(fill="both", expand=True, padx=14, pady=6)
+        txt.insert("1.0", texto)
+        txt.config(state="disabled")
+        btns = tk.Frame(win, bg=BG)
+        btns.pack(fill="x", padx=14, pady=(0,12))
+        def copiar():
+            win.clipboard_clear()
+            win.clipboard_append(texto)
+            messagebox.showinfo("Copiado", "Documento copiado al portapapeles.")
+        self.boton(btns, "Copiar texto", copiar, True).pack(side="left", padx=(0,6))
+        self.boton(btns, "Cerrar", win.destroy).pack(side="left")
+
+    def vista_incidencias(self, parent):
+        """Lista de conducta que aprovecha todo el espacio disponible."""
+        top = tk.Frame(parent, bg=BG)
+        top.pack(fill="x", pady=(4, 10))
+        info = tk.Frame(top, bg=BG)
+        info.pack(side="left", fill="x", expand=True)
+        tk.Label(info, text="Seguimiento de conducta", bg=BG, fg=NAVY,
+                 font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        tk.Label(info, text="Consulta las incidencias registradas por grupo, alumno y fecha.",
+                 bg=BG, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
+        self.boton(top, "Actualizar incidencias", lambda: cargar(), True).pack(side="right", padx=(8, 0))
+
+        card = tk.Frame(parent, bg=WHITE, highlightbackground=BORDER, highlightthickness=1)
+        card.pack(fill="both", expand=True, pady=(0, 2))
+        table_area = tk.Frame(card, bg=WHITE)
+        table_area.pack(fill="both", expand=True, padx=8, pady=8)
+        columns = ("fecha", "alumno", "grupo", "titulo", "tipo", "descripcion", "medida", "docente")
+        tree = ttk.Treeview(table_area, columns=columns, show="headings", selectmode="browse")
+        for c, t, w in [
+            ("fecha", "Fecha", 100), ("alumno", "Alumno", 190), ("grupo", "Grupo", 85),
+            ("titulo", "Título", 155), ("tipo", "Tipo", 110),
+            ("descripcion", "Descripción", 240), ("medida", "Medida / seguimiento", 200),
+            ("docente", "Docente", 150)
+        ]:
+            tree.heading(c, text=t)
+            tree.column(c, width=w, minwidth=70, anchor="w" if c not in ("fecha", "grupo") else "center", stretch=True)
+        yscroll = ttk.Scrollbar(table_area, orient="vertical", command=tree.yview)
+        xscroll = ttk.Scrollbar(card, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=yscroll.set, xscrollcommand=xscroll.set)
+        table_area.rowconfigure(0, weight=1)
+        table_area.columnconfigure(0, weight=1)
+        tree.grid(row=0, column=0, sticky="nsew")
+        yscroll.grid(row=0, column=1, sticky="ns")
+        xscroll.pack(fill="x", padx=8, pady=(0, 8))
+        tree.tag_configure("par", background="#F7FAFC")
+        tree.tag_configure("impar", background=WHITE)
+
+        # --- BOTONES DE DOCUMENTOS ---
+        docs = tk.Frame(parent, bg=BG)
+        docs.pack(fill="x", pady=(6, 0))
+        tk.Label(docs, text="Selecciona una incidencia y genera el documento:", bg=BG, fg=MUTED, font=("Segoe UI", 9)).pack(side="left", padx=(0,8))
+
+        def datos_seleccionados():
+            sel = tree.selection()
+            if not sel:
+                messagebox.showinfo("Selecciona", "Selecciona una incidencia de la lista.")
+                return None
+            v = tree.item(sel[0], "values")
+            return {"fecha": v[0], "alumno": v[1], "grupo": v[2], "titulo": v[3], "tipo": v[4], "descripcion": v[5], "medida": v[6], "docente": v[7]}
+
+        def ver_guion():
+            d = datos_seleccionados()
+            if not d: return
+            texto = f"""GUION DE LLAMADA TELEFÓNICA A MADRE, PADRE O TUTOR
+Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar
+
+Objetivo: Establecer contacto oportuno tras una alerta de inasistencias, retardos reiterados o incidencia escolar para conocer el contexto y acordar medidas de apoyo.
+
+1. Saludo e identificación (30 seg):
+"Buenos días/tardes. ¿Hablo con [Nombre del tutor], madre/padre/tutor de [Nombre del alumno/a] del grupo {d['grupo']} de la Escuela Primaria Nezahualcóyotl? Le habla [Nombre del docente] responsable de contacto de la escuela."
+
+2. Motivo de la llamada con enfoque preventivo (1 min):
+"El motivo de mi llamada es comunicarnos de manera preventiva porque en el registro escolar hemos notado [mencionar situación: por ejemplo, acumulación de retardos / inasistencias en los últimos días / una incidencia de convivencia o salud]. Queremos saber cómo está [Nombre del alumno/a] y si en casa se ha presentado alguna situación que esté influyendo."
+
+3. Escucha activa y contextualización (1-2 min):
+Escuchar sin interrumpir y registrar factores como: clima, traslado o situaciones familiares.
+"Entiendo perfectamente, gracias por compartirlo esto. Sabemos que [retomar brevemente lo expresado: el clima / el traslado / la salud] puede complicar las cosas."
+
+4. Acuerdos y seguimiento (1 min):
+"Para apoyar a [Nombre del alumno/a] y evitar que se atrase en sus aprendizajes, acordamos [proponer medida concreta: por ejemplo, avisar oportunamente en caso de malestar o traslado, revisar tareas pendientes y mantener comunicación]. ¿Le parece bien que volvamos a revisar su avance en [fecha/plazo acordado]?"
+
+5. Cierre cordial (30 seg):
+"Agradezco mucho su tiempo y su apoyo para caminar juntos por el bienestar de [Nombre del alumno/a]. Quedo a sus órdenes. Que tenga un excelente día."
+
+---
+DATOS DE LA INCIDENCIA:
+Alumno: {d['alumno']} | Grupo: {d['grupo']} | Fecha: {d['fecha']}
+Título: {d['titulo']} | Tipo: {d['tipo']}
+Descripción: {d['descripcion']}
+Medida / seguimiento: {d['medida']}
+Docente que reporta: {d['docente']}
+"""
+            self._mostrar_documento("Guion de llamada telefónica", texto)
+
+        def ver_carta_desde_incidencia():
+            d = datos_seleccionados()
+            if not d: return
+            texto = f"""CARTA COMPROMISO DE ACOMPAÑAMIENTO ESCOLAR
+Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar
+
+Lugar y fecha: ________________________
+
+Quien suscribe, C. ________________________________________, en mi carácter de madre / padre / tutor/a del alumno/a {d['alumno']}, cursante del ______ grado, grupo {d['grupo']}, reconozco haber sido informado(a) sobre la situación detectada en el seguimiento escolar con fecha {d['fecha']}:
+
+[ ] Inasistencias frecuentes
+[ ] Retardos reiterados
+[ ] Incidencia de convivencia / conducta
+[ ] Situación de salud o seguimiento especial
+
+Motivo / incidencia: {d['titulo']} — {d['descripcion']}
+
+Compromisos de la familia / tutor(a):
+
+1. Favorecer la puntualidad y asistencia regular del alumno/a, notificando oportunamente a la escuela (mediante los canales establecidos) cuando existan motivos de salud, traslado u otra eventualidad.
+2. Dar seguimiento en casa a las indicaciones, tareas o apoyos acordados con el docente para que el alumno/a no pierda continuidad en sus clases.
+3. Mantener comunicación respetuosa y constante con el docente y, en su caso, con la dirección escolar.
+
+Compromisos de la escuela / seguimiento:
+
+1. Registrar y dar seguimiento oportuno a la asistencia y evolución del alumno/a.
+2. Orientar a la familia en las medidas de apoyo académico o de atención escolar que correspondan dentro de las posibilidades institucionales.
+
+Leído el presente documento y de común acuerdo, firmamos de conformidad:
+
+______________________________
+Nombre y firma de madre, padre o tutor/a
+
+______________________________
+Nombre y firma del docente / autoridad escolar
+Docente: {d['docente']}
+"""
+            self._mostrar_documento("Carta compromiso de acompañamiento escolar", texto)
+
+        def ver_acuerdo():
+            texto = """ACUERDO DE VINCULACIÓN ACADÉMICA Y COMUNITARIA (PAEC)
+San Ramón, Huixquilucan, Estado de México.
+
+Partes que intervienen: Por una parte, el CECyTEM Plantel Huixquilucan, representado en esta actividad por la Mtra. Samantha García Ortiz (docente de Lengua y Comunicación III y enlace del proyecto con estudiantes de 3.er semestre de la carrera de Técnico en Programación); por otra parte, la Escuela Primaria Nezahualcóyotl, a través de su dirección y cuerpo docente.
+
+Objeto del acuerdo: Establecer la colaboración para el diagnóstico, diseño e implementación de un Sistema de Alerta Temprana en Python orientado a apoyar el seguimiento de asistencia, retardos e incidencias escolares, facilitando la generación de alertas, reportes y formatos de intervención familiar.
+
+Compromisos y dinámica de trabajo:
+
+1. Recolección de información: Realizar entrevistas y levantamiento de necesidades con directivos y docentes de la primaria para documentar los procesos actuales de registro de asistencia e incidencias.
+2. Seguridad y modalidad de colaboración: Las actividades de levantamiento de información, validación y retroalimentación se gestionarán mediante canales institucionales y de coordinación docente/directivo, evitando la exposición o interacción directa no regulada con los niños de primaria.
+3. Confidencialidad: Cualquier dato o caso particular comentado durante el diagnóstico se tratará con fines estrictamente académicos y de diseño del sistema, resguardando la identidad de los menores.
+4. Seguimiento: Ambas partes acuerdan mantener comunicación para la revisión de avances y la eventual entrega del sistema conforme al cronograma del semestre septiembre 2026 — enero 2027.
+"""
+            self._mostrar_documento("Acuerdo PAEC", texto)
+
+        def ver_resumen():
+            texto = """RESUMEN EJECUTIVO DE ENTREVISTAS — DIAGNÓSTICO DE ASISTENCIA E INCIDENCIAS
+Institución beneficiaria: Escuela Primaria Nezahualcóyotl (San Ramón, Huixquilucan).
+Fecha de registro de las notas: Septiembre - Octubre de 2026.
+
+Síntesis de la problemática identificada:
+El seguimiento de asistencia, retardos e incidencias presenta factores externos, operativos y de comunicación que convienen considerar en el diseño del Sistema de Alerta Temprana:
+
+• Factores de movilidad y distancia: El tránsito en las vías de acceso y la lejanía del domicilio de varios alumnos generan llegadas tarde y ausencias, agravadas por lluvias o complicaciones de transporte.
+• Factores climáticos y de salud: Los cambios bruscos de clima y las lluvias favorecen enfermedades —principalmente infecciones respiratorias—, lo que impacta la asistencia en ciertas temporadas.
+• Flujo actual de registro y seguimiento: Las faltas suelen registrarse y atenderse al día siguiente. Cada grupo cuenta con una vocal (madre de familia) que apoya en la comunicación y control de asistencia. Las madres acuden personalmente a presentar el libro de asistencia para justificar inasistencias.
+• Casos de atención especial: Se identifican situaciones sensibles que requieren cuidado particular en horarios y seguimiento, como el caso de una alumna que requiere control de glucosa.
+• Escalamiento institucional: Cuando una incidencia supera lo que puede resolver el docente frente al grupo, el reporte se canaliza a la dirección para instanciar los avisos oficiales y coordinar acciones.
+• Implicaciones para el sistema: El software debe permitir registrar asistencias, retardos e incidencias con fecha y observación de contexto (por ejemplo, justificación, salud o traslado), distinguir casos con seguimiento especial y facilitar reportes claros para el tránsito entre el registro docente y la gestión directiva.
+"""
+            self._mostrar_documento("Resumen ejecutivo de entrevistas", texto)
+
+        self.boton(docs, "📞 Guion de llamada", ver_guion, True).pack(side="left", padx=4)
+        self.boton(docs, "✉️ Carta compromiso", ver_carta_desde_incidencia).pack(side="left", padx=4)
+        self.boton(docs, "📄 Acuerdo PAEC", ver_acuerdo).pack(side="left", padx=4)
+        self.boton(docs, "📋 Resumen ejecutivo", ver_resumen).pack(side="left", padx=4)
+
+        def cargar():
+            try:
+                tree.delete(*tree.get_children())
+                rows = consultar(
+                    "SELECT i.fecha,a.nombre alumno,g.nombre grupo,i.titulo,i.tipo,i.descripcion,i.medida,u.nombre docente "
+                    "FROM incidencias i JOIN alumnos a ON a.id=i.alumno_id JOIN grupos g ON g.id=i.grupo_id "
+                    "JOIN usuarios u ON u.id=i.docente_id ORDER BY i.fecha DESC,i.id DESC"
+                )
+                for i, r in enumerate(rows):
+                    tree.insert("", "end", values=(r["fecha"], r["alumno"], r["grupo"], r["titulo"],
+                               r["tipo"], r["descripcion"], r["medida"] or "—", r["docente"]),
+                               tags=("par" if i % 2 == 0 else "impar",))
+            except Exception as exc:
+                messagebox.showerror("Error al cargar incidencias", str(exc))
+        cargar()
 
     def vista_cartas(self, parent):
         form=tk.Frame(parent,bg=WHITE,padx=14,pady=12,highlightbackground=BORDER,highlightthickness=1)
@@ -649,7 +845,7 @@ buscar_var.trace_add("write", lambda *args: refrescar())
         acombo.grid(row=1,column=3,sticky="w",padx=5,pady=4)
         alumnos_map={}
         def cargar_alumnos(event=None):
-            alumnos=consultar("SELECT id,nombre FROM alumnos WHERE grupo_id=%s AND activo=1 ORDER BY numero_lista",(grupo_map[gvar.get()],))
+            alumnos=consultar("SELECT id,nombre FROM alumnos WHERE grupo_id=%s AND activo=1 ORDER BY CAST(numero_lista AS UNSIGNED)",(grupo_map[gvar.get()],))
             alumnos_map.clear();alumnos_map.update({a["nombre"]:a["id"] for a in alumnos})
             acombo["values"]=list(alumnos_map)
             if alumnos: acombo.current(0)
@@ -701,6 +897,53 @@ buscar_var.trace_add("write", lambda *args: refrescar())
             permitidos=("Pendiente","En seguimiento","Cumplida","Cerrada")
             if estado not in permitidos:messagebox.showwarning("Estado inválido","Elige un estado válido.");return
             ejecutar("UPDATE cartas_compromiso SET estado=%s WHERE id=%s",(estado,int(sel[0])));cargar_cartas()
+        def ver_carta_guardada():
+            sel=tree.selection()
+            if not sel:messagebox.showinfo("Selecciona","Selecciona una carta.");return
+            cid=int(sel[0])
+            r=consultar("SELECT c.fecha,c.titulo,c.motivo,c.compromisos,c.fecha_seguimiento,a.nombre alumno,g.nombre grupo "
+                        "FROM cartas_compromiso c JOIN alumnos a ON a.id=c.alumno_id JOIN grupos g ON g.id=c.grupo_id WHERE c.id=%s",(cid,))
+            if not r: return
+            d=r[0]
+            texto=f"""CARTA COMPROMISO DE ACOMPAÑAMIENTO ESCOLAR
+Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar
+
+Lugar y fecha: {d['fecha']}
+
+Quien suscribe, C. ________________________________________, en mi carácter de madre / padre / tutor/a del alumno/a {d['alumno']}, cursante del ______ grado, grupo {d['grupo']}, reconozco haber sido informado(a) sobre la situación detectada en el seguimiento escolar:
+
+Título: {d['titulo']}
+
+Motivo / incidencia: {d['motivo']}
+
+Compromisos acordados: {d['compromisos']}
+
+Fecha de seguimiento: {d['fecha_seguimiento'] or '—'}
+
+Compromisos de la familia / tutor(a):
+
+1. Favorecer la puntualidad y asistencia regular del alumno/a, notificando oportunamente a la escuela (mediante los canales establecidos) cuando existan motivos de salud, traslado u otra eventualidad.
+2. Dar seguimiento en casa a las indicaciones, tareas o apoyos acordados con el docente para que el alumno/a no pierda continuidad en sus clases.
+3. Mantener comunicación respetuosa y constante con el docente y, en su caso, con la dirección escolar.
+
+Compromisos de la escuela / seguimiento:
+
+1. Registrar y dar seguimiento oportuno a la asistencia y evolución del alumno/a.
+2. Orientar a la familia en las medidas de apoyo académico o de atención escolar que correspondan dentro de las posibilidades institucionales.
+
+Leído el presente documento y de común acuerdo, firmamos de conformidad:
+
+______________________________
+Nombre y firma de madre, padre o tutor/a
+
+______________________________
+Nombre y firma del docente / autoridad escolar
+"""
+            self._mostrar_documento("Carta compromiso guardada", texto)
         self.boton(lista,"Actualizar cartas",cargar_cartas).pack(side="left",padx=4)
         self.boton(lista,"Cambiar estado",cambiar_estado,True).pack(side="left",padx=4)
+        self.boton(lista,"Ver / Imprimir carta",ver_carta_guardada).pack(side="left",padx=4)
         cargar_cartas()
+
+    
+    
